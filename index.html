@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14243a">
+<meta name="description" content="Verificador de precios y caja para pequeños negocios">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Verificador de precios</title>
+<style>
+:root{--navy:#14243a;--blue:#2563eb;--pale:#eef4ff;--ink:#172033;--muted:#687386;--line:#e4e9f0;--bg:#f5f7fb;--green:#12805c;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px 18px 20px;border-radius:0 0 22px 22px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:19px;font-weight:750}.sub{color:#c7d5e8;font-size:12px;margin-top:3px}
+main{max-width:720px;margin:auto;padding:14px 14px 96px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 5px;font-weight:650;color:var(--muted)}
+.tab.active{background:var(--pale);border-color:#b9cdfd;color:var(--blue)}
+.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #15243a08}
+h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}
+input,button,select{font:inherit}input[type=text],input[type=number]{width:100%;border:1px solid #d8deea;border-radius:11px;padding:12px;background:#fff;color:var(--ink);outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}
+button{border:0;border-radius:11px;padding:12px 14px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:#fff}.soft{background:var(--pale);color:var(--blue)}.dark{background:var(--navy);color:#fff}.danger{background:#fff0ef;color:var(--red)}
+.full{width:100%}.scanbox{background:#101c2e;border-radius:15px;overflow:hidden;display:none;margin-top:12px}.scanbox video{width:100%;max-height:280px;object-fit:cover}
+.product{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.product:last-child{border:0}
+.name{font-weight:700}.code{font-size:12px;color:var(--muted)}.price{font-weight:800;white-space:nowrap}
+.total{background:var(--navy);color:white;border-radius:16px;padding:16px;display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.total strong{font-size:25px}.cartline{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:6px}.qty button{padding:5px 9px;background:var(--pale);color:var(--blue)}
+.empty{text-align:center;padding:24px 8px;color:var(--muted)}
+small{color:var(--muted)}.notice{background:#fff8e6;border:1px solid #f3dfaa;padding:11px;border-radius:12px;font-size:12px;color:#745510;line-height:1.45}
+.filelabel{display:block;text-align:center;border:1px dashed #aebbd0;border-radius:12px;padding:16px;color:var(--blue);font-weight:700}
+.filelabel input{display:none}.bottomnote{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(min-width:600px){main{padding-top:22px}.tabs{max-width:500px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">▣ Verificador de precios</div><div class="sub">Inventario sencillo · Caja rápida</div></div><div aria-label="Aplicación">▤</div></div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="venta">🛒 Venta</button>
+<button class="tab" data-tab="productos">📦 Productos</button>
+<button class="tab" data-tab="datos">⬆️ Datos</button>
+</div>
+
+<section id="venta" class="panel active">
+<div class="card">
+<h2>Agregar producto a la venta</h2>
+<div class="row"><input id="scanCode" type="text" placeholder="Escanea o escribe el código" autocomplete="off"><button class="primary" id="addCode">Agregar</button></div>
+<div class="row" style="margin-top:9px"><button class="soft full" id="startScan">▣ Abrir cámara y escanear</button></div>
+<div class="scanbox" id="scanBox"><video id="video" playsinline></video><div class="row" style="padding:8px"><span style="color:white;flex:1;font-size:12px">Enfoca el código de barras</span><button class="danger" id="stopScan">Cerrar</button></div></div>
+<div id="scanMessage" class="muted" style="margin-top:8px"></div>
+</div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Cuenta actual</h2><button class="soft" id="clearCart">Vaciar</button></div><div id="cart"><div class="empty">Todavía no has agregado productos.</div></div>
+<div class="total"><div><div style="font-size:12px;color:#c7d5e8">TOTAL A COBRAR</div><strong id="total">$0.00</strong></div><button class="primary" id="finishSale">Nueva venta</button></div></div>
+</section>
+
+<section id="productos" class="panel">
+<div class="card"><h2>Buscar producto</h2><input id="searchProduct" type="text" placeholder="Nombre o código de barras"></div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Catálogo</h2><button class="primary" id="newProduct">+ Nuevo</button></div><div id="productList"></div></div>
+<div class="card" id="productForm" style="display:none"><h2 id="formTitle">Nuevo producto</h2><input id="pCode" type="text" placeholder="Código de barras" style="margin-bottom:8px"><input id="pName" type="text" placeholder="Nombre del producto" style="margin-bottom:8px"><div class="row"><input id="pPrice" type="number" min="0" step="0.01" placeholder="Precio ($)"><input id="pStock" type="number" min="0" step="1" placeholder="Existencia"></div><div class="row" style="margin-top:10px"><button class="primary full" id="saveProduct">Guardar</button><button class="soft" id="cancelProduct">Cancelar</button></div></div>
+</section>
+
+<section id="datos" class="panel">
+<div class="card"><h2>Importar productos desde Excel o CSV</h2><p class="muted">Tu archivo debe tener columnas para código, nombre y precio. También puede incluir existencia. Se aceptan encabezados como Código, Barcode, SKU, Producto, Nombre, Precio y Stock.</p><label class="filelabel">Seleccionar archivo Excel / CSV<input id="importFile" type="file" accept=".xlsx,.xls,.csv"></label><div id="importStatus" class="muted" style="margin-top:10px"></div></div>
+<div class="card"><h2>Respaldar tu catálogo</h2><p class="muted">Descarga una copia de tus productos en CSV para guardarla o abrirla con Excel.</p><button class="soft full" id="exportCsv">Descargar catálogo CSV</button></div>
+<div class="card"><h2>Datos de esta aplicación</h2><p class="muted">Los productos se guardan en este dispositivo. No se envían a un servidor. Si borras los datos del navegador, podrías perderlos; descarga respaldos periódicamente.</p><button class="danger full" id="deleteAll">Eliminar todos los productos</button></div>
+<div class="notice">Importación Excel: requiere conexión a internet para cargar el lector de archivos la primera vez. En esta versión inicial, la venta y el catálogo guardado funcionan localmente en el dispositivo.</div>
+</section>
+<div class="bottomnote">Versión inicial · Guarda los datos en este dispositivo</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let products=JSON.parse(localStorage.getItem('vp_products')||'[]');
+let cart=[];let editing=null;let codeReader=null;let scanControls=null;
+const money=n=>'$'+Number(n||0).toFixed(2);
+const save=()=>localStorage.setItem('vp_products',JSON.stringify(products));
+function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));if(name==='productos')renderProducts()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function find(code){return products.find(p=>String(p.code).trim()===String(code).trim())}
+function addByCode(code){code=String(code||'').trim();if(!code)return;let p=find(code);if(!p){$('scanMessage').textContent='No encontramos ese código. Agrégalo primero en Productos.';tab('productos');$('pCode').value=code;showForm();return}
+let line=cart.find(x=>x.code===p.code);if(line)line.qty++;else cart.push({...p,qty:1});$('scanCode').value='';$('scanMessage').textContent=p.name+' agregado.';renderCart()}
+$('addCode').onclick=()=>addByCode($('scanCode').value);$('scanCode').addEventListener('keydown',e=>{if(e.key==='Enter')addByCode(e.target.value)});
+function renderCart(){let root=$('cart');if(!cart.length)root.innerHTML='<div class="empty">Todavía no has agregado productos.</div>';else root.innerHTML=cart.map((p,i)=>`<div class="cartline"><div><div class="name">${esc(p.name)}</div><div class="code">${esc(p.code)} · ${money(p.price)} c/u</div></div><div class="qty"><button onclick="changeQty(${i},-1)">−</button><b>${p.qty}</b><button onclick="changeQty(${i},1)">+</button></div><b>${money(p.price*p.qty)}</b></div>`).join('');$('total').textContent=money(cart.reduce((s,p)=>s+p.price*p.qty,0))}
+window.changeQty=(i,d)=>{cart[i].qty+=d;if(cart[i].qty<=0)cart.splice(i,1);renderCart()};
+$('clearCart').onclick=()=>{cart=[];renderCart()};$('finishSale').onclick=()=>{if(cart.length&&!confirm('¿Finalizar y limpiar esta venta?'))return;cart=[];renderCart();$('scanMessage').textContent='Venta nueva lista.'};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderProducts(){let q=$('searchProduct').value.toLowerCase();let arr=products.filter(p=>(p.name+' '+p.code).toLowerCase().includes(q));$('productList').innerHTML=arr.length?arr.map(p=>`<div class="product"><div><div class="name">${esc(p.name)}</div><div class="code">${esc(p.code)} · Existencia: ${Number(p.stock||0)}</div></div><div style="text-align:right"><div class="price">${money(p.price)}</div><button class="soft" onclick="editProduct('${encodeURIComponent(p.code)}')">Editar</button></div></div>`).join(''):'<div class="empty">No hay productos todavía.</div>'}
+$('searchProduct').oninput=renderProducts;
+function showForm(){ $('productForm').style.display='block';$('pName').focus()}
+$('newProduct').onclick=()=>{editing=null;$('formTitle').textContent='Nuevo producto';['pCode','pName','pPrice','pStock'].forEach(id=>$(id).value='');showForm()};
+window.editProduct=code=>{let p=find(decodeURIComponent(code));if(!p)return;editing=p.code;$('formTitle').textContent='Editar producto';$('pCode').value=p.code;$('pName').value=p.name;$('pPrice').value=p.price;$('pStock').value=p.stock;showForm()};
+$('cancelProduct').onclick=()=>$('productForm').style.display='none';
+$('saveProduct').onclick=()=>{let code=$('pCode').value.trim(),name=$('pName').value.trim(),price=Number($('pPrice').value),stock=Number($('pStock').value||0);if(!code||!name||$('pPrice').value===''||price<0){alert('Completa código, nombre y precio válido.');return}if(products.some(p=>p.code===code&&p.code!==editing)){alert('Ese código ya existe.');return}if(editing)products=products.filter(p=>p.code!==editing);products.push({code,name,price,stock});save();$('productForm').style.display='none';renderProducts()};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let rows;if(f.name.toLowerCase().endsWith('.csv')){let t=await f.text();rows=t.split(/\r?\n/).filter(Boolean).map(line=>line.split(/[,;]/))}else{if(!window.XLSX)throw Error('No se pudo cargar el lector Excel. Revisa tu conexión.');let wb=XLSX.read(await f.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+if(!rows.length)throw Error('El archivo está vacío.');let norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();let heads=rows[0].map(norm);let ix=(names)=>heads.findIndex(h=>names.includes(h));let ci=ix(['codigo','codigo de barras','barcode','ean','sku']),ni=ix(['nombre','producto','descripcion','descripción']),pi=ix(['precio','price','pvp']),si=ix(['stock','existencia','cantidad','inventario']);if(ci<0||ni<0||pi<0)throw Error('No identificamos los encabezados. Necesitas Código, Nombre y Precio.');let added=0,updated=0;rows.slice(1).forEach(r=>{let code=String(r[ci]??'').trim(),name=String(r[ni]??'').trim(),price=Number(String(r[pi]??'').replace(',','.'));if(!code||!name||!Number.isFinite(price))return;let p={code,name,price,stock:si>=0?Number(r[si]||0):0};let idx=products.findIndex(x=>x.code===code);if(idx>=0){products[idx]=p;updated++}else{products.push(p);added++}});save();$('importStatus').textContent=`Importación lista: ${added} nuevos y ${updated} actualizados.`;renderProducts()}catch(err){$('importStatus').textContent=err.message}e.target.value=''};
+$('exportCsv').onclick=()=>{let rows=[['Codigo','Nombre','Precio','Stock'],...products.map(p=>[p.code,p.name,p.price,p.stock])];let csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='catalogo_productos.csv';a.click();URL.revokeObjectURL(a.href)};
+$('deleteAll').onclick=()=>{if(confirm('¿Eliminar todo el catálogo guardado en este dispositivo?')){products=[];save();renderProducts();$('importStatus').textContent='Catálogo eliminado.'}};
+$('startScan').onclick=async()=>{if(!navigator.mediaDevices?.getUserMedia){$('scanMessage').textContent='La cámara requiere HTTPS y un navegador compatible.';return}try{$('scanBox').style.display='block';if(window.ZXing){codeReader=new ZXing.BrowserMultiFormatReader();scanControls=await codeReader.decodeFromVideoDevice(undefined,'video',(result)=>{if(result){let code=result.getText();stopScan();addByCode(code)}})}else if('BarcodeDetector'in window){let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('video').srcObject=stream;await $('video').play();let detector=new BarcodeDetector();let loop=async()=>{if(!$('scanBox').style.display||!$('video').srcObject)return;try{let hits=await detector.detect($('video'));if(hits.length){let code=hits[0].rawValue;stopScan();addByCode(code);return}}catch(e){}requestAnimationFrame(loop)};loop()}else{$('scanMessage').textContent='Este navegador no admite el escáner. Puedes escribir el código manualmente.';stopScan()}}catch(e){$('scanMessage').textContent='No se pudo abrir la cámara. Revisa el permiso de cámara y usa HTTPS.';stopScan()}};
+function stopScan(){if(scanControls){scanControls.stop();scanControls=null}if(codeReader){try{codeReader.reset()}catch(e){}codeReader=null}let v=$('video');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}$('scanBox').style.display='none'}
+$('stopScan').onclick=stopScan;
+renderCart();renderProducts();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
